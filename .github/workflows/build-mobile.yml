@@ -1,0 +1,151 @@
+name: Build Mobile Apps (Android APK & iOS IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag / version (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Add Capacitor Android platform
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Dewdrop Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p ../mobile-artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk ../mobile-artifacts/Dewdrop-android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dewdrop-android-apk
+          path: mobile-artifacts/Dewdrop-android.apk
+
+  build-ios-ipa:
+    name: Build iOS Unsigned IPA (AltStore / SideStore / Sideloadly)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Add Capacitor iOS platform
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Build unsigned iOS app bundle
+        run: |
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package Dewdrop-ios-unsigned.ipa
+        run: |
+          mkdir -p Payload mobile-artifacts
+          cp -r ios/App/build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          zip -r mobile-artifacts/Dewdrop-ios-unsigned.ipa Payload
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dewdrop-ios-ipa
+          path: mobile-artifacts/Dewdrop-ios-unsigned.ipa
+
+  publish-github-release:
+    name: Publish APK & IPA to GitHub Releases
+    needs: [build-android-apk, build-ios-ipa]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Dewdrop-android-apk
+          path: release-files
+
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: Dewdrop-ios-ipa
+          path: release-files
+
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "tag=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create / Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: Dewdrop ${{ steps.tag.outputs.tag }}
+          body: |
+            ## Dewdrop ${{ steps.tag.outputs.tag }}
+
+            - **Android**: Lade `Dewdrop-android.apk` herunter und installiere sie direkt auf deinem Android-Gerät.
+            - **iPhone (Sideloading)**: Lade `Dewdrop-ios-unsigned.ipa` herunter und installiere sie über **AltStore**, **SideStore** oder **Sideloadly**.
+          files: |
+            release-files/Dewdrop-android.apk
+            release-files/Dewdrop-ios-unsigned.ipa

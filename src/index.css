@@ -1,0 +1,264 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-m3-surface: var(--m3-surface);
+  --color-m3-surface-low: var(--m3-surface-low);
+  --color-m3-surface-container: var(--m3-surface-container);
+  --color-m3-surface-high: var(--m3-surface-high);
+  --color-m3-surface-card: var(--m3-surface-card);
+  --color-m3-on-surface: var(--m3-on-surface);
+  --color-m3-on-surface-variant: var(--m3-on-surface-variant);
+  --color-m3-outline: var(--m3-outline);
+  --color-m3-outline-variant: var(--m3-outline-variant);
+
+  --color-m3-primary: var(--m3-primary);
+  --color-m3-on-primary: var(--m3-on-primary);
+  --color-m3-primary-container: var(--m3-primary-container);
+  --color-m3-on-primary-container: var(--m3-on-primary-container);
+
+  --color-m3-secondary: var(--m3-secondary);
+  --color-m3-on-secondary: var(--m3-on-secondary);
+  --color-m3-secondary-container: var(--m3-secondary-container);
+  --color-m3-on-secondary-container: var(--m3-on-secondary-container);
+
+  --color-m3-tertiary: var(--m3-tertiary);
+  --color-m3-on-tertiary: var(--m3-on-tertiary);
+  --color-m3-tertiary-container: var(--m3-tertiary-container);
+  --color-m3-on-tertiary-container: var(--m3-on-tertiary-container);
+
+  --color-m3-error: var(--m3-error);
+  --color-m3-error-container: var(--m3-error-container);
+  --color-m3-on-error-container: var(--m3-on-error-container);
+}
+
+/* Pure White & Crystal Water (Light Theme) */
+:root {
+  color-scheme: light;
+  --m3-surface: #ffffff;
+  --m3-surface-low: rgba(247, 250, 252, 0.78);
+  --m3-surface-container: rgba(238, 244, 248, 0.82);
+  --m3-surface-high: rgba(226, 236, 243, 0.90);
+  --m3-surface-card: rgba(255, 255, 255, 0.78);
+  --m3-on-surface: #090c10;
+  --m3-on-surface-variant: #4a5568;
+  --m3-outline: #718096;
+  --m3-outline-variant: rgba(15, 23, 42, 0.11);
+
+  --m3-primary: #0b0f17;
+  --m3-on-primary: #ffffff;
+  --m3-primary-container: rgba(11, 15, 23, 0.08);
+  --m3-on-primary-container: #0b0f17;
+
+  --m3-secondary: #0277bd;
+  --m3-on-secondary: #ffffff;
+  --m3-secondary-container: rgba(2, 132, 199, 0.12);
+  --m3-on-secondary-container: #075985;
+
+  --m3-tertiary: #b45309;
+  --m3-on-tertiary: #ffffff;
+  --m3-tertiary-container: rgba(245, 158, 11, 0.14);
+  --m3-on-tertiary-container: #78350f;
+
+  --m3-error: #c81e1e;
+  --m3-error-container: rgba(220, 38, 38, 0.12);
+  --m3-on-error-container: #7f1d1d;
+
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.10);
+}
+
+/* Pure Obsidian Black & Midnight Water (Dark Theme) */
+.dark {
+  color-scheme: dark;
+  --m3-surface: #040609;
+  --m3-surface-low: rgba(15, 19, 26, 0.72);
+  --m3-surface-container: rgba(22, 28, 38, 0.78);
+  --m3-surface-high: rgba(32, 41, 56, 0.86);
+  --m3-surface-card: rgba(10, 13, 19, 0.74);
+  --m3-on-surface: #f8fafc;
+  --m3-on-surface-variant: #9aa7ba;
+  --m3-outline: #64748b;
+  --m3-outline-variant: rgba(255, 255, 255, 0.11);
+
+  --m3-primary: #ffffff;
+  --m3-on-primary: #06080c;
+  --m3-primary-container: rgba(255, 255, 255, 0.14);
+  --m3-on-primary-container: #ffffff;
+
+  --m3-secondary: #38bdf8;
+  --m3-on-secondary: #032236;
+  --m3-secondary-container: rgba(56, 189, 248, 0.16);
+  --m3-on-secondary-container: #bae6fd;
+
+  --m3-tertiary: #fbbf24;
+  --m3-on-tertiary: #3b2000;
+  --m3-tertiary-container: rgba(251, 191, 36, 0.16);
+  --m3-on-tertiary-container: #fde68a;
+
+  --m3-error: #f87171;
+  --m3-error-container: rgba(239, 68, 68, 0.18);
+  --m3-on-error-container: #fecaca;
+
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.65);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--m3-surface);
+    color: var(--m3-on-surface);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frosted monochrome water-glass card surface */
+.glass-surface {
+  background-color: var(--m3-surface-card);
+  backdrop-filter: blur(20px) saturate(1.15);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+/* Smooth Material 3 tactile press & focus ring */
+.m3-interactive {
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.m3-interactive:active {
+  transform: scale(0.98);
+}
+
+/* Living liquid background animations (compositor-only transforms & opacity) */
+@keyframes waterSurfaceDrift {
+  0% {
+    transform: scale(1.06) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.10) translate3d(-1.8%, 1.2%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes waterWaveSlide {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes waterWaveSlideSlow {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+@keyframes waterRippleExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.15);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.animate-water-drift {
+  animation: waterSurfaceDrift 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-water-wave {
+  animation: waterWaveSlide 22s linear infinite;
+  will-change: transform;
+}
+
+.animate-water-wave-slow {
+  animation: waterWaveSlideSlow 32s linear infinite;
+  will-change: transform;
+}
+
+.animate-water-ripple {
+  animation: waterRippleExpand 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes waterPointRipple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.08);
+    opacity: 0.65;
+  }
+  70% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes dropletFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-point-ripple {
+  animation: waterPointRipple 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-point-ripple-delayed {
+  animation: waterPointRipple 1.45s cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.animate-droplet-float {
+  animation: dropletFloat 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3-interactive,
+  .m3-interactive:active,
+  .animate-water-drift,
+  .animate-water-wave,
+  .animate-water-wave-slow,
+  .animate-water-ripple,
+  .animate-point-ripple,
+  .animate-point-ripple-delayed,
+  .animate-droplet-float {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}

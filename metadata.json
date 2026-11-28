@@ -1,0 +1,6 @@
+{
+  "name": "Dewdrop",
+  "description": "Native Android Material 3 daily habit and hydration tracker with one-tap check-ins, weekly streak rings, and customizable reminder schedules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

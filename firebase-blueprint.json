@@ -1,0 +1,289 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, hydration goal, language preference, theme, and smart hydration reminder schedule.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "User display name from OAuth provider or email registration."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "User email address (PII, strictly owner-only)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Avatar URL from OAuth provider if available."
+        },
+        "hydrationGoalMl": {
+          "type": "number",
+          "description": "Daily hydration target in milliliters (500 to 10000)."
+        },
+        "volumeUnit": {
+          "type": "string",
+          "enum": ["ml", "oz"],
+          "description": "Preferred hydration display unit."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Material 3 dark theme preference."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["system", "en", "de", "es", "fr", "it"],
+          "description": "Preferred UI language or automatic system language detection."
+        },
+        "hydrationSchedule": {
+          "type": "object",
+          "description": "Recurring hydration reminder interval configuration."
+        },
+        "emailUpdatesOptIn": {
+          "type": "boolean",
+          "description": "Whether the user opted in to receive app updates and news emails."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "hydrationGoalMl",
+        "volumeUnit",
+        "darkMode",
+        "language",
+        "hydrationSchedule",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitDoc": {
+      "title": "HabitDoc",
+      "description": "A single recurring daily habit belonging to a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the habit."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Wellness", "Movement", "Focus", "Nutrition", "Sleep"],
+          "description": "Habit category."
+        },
+        "timeOfDay": {
+          "type": "string",
+          "enum": ["morning", "afternoon", "evening"],
+          "description": "Time-of-day grouping."
+        },
+        "targetCount": {
+          "type": "number",
+          "description": "Daily check-ins required (1 to 12)."
+        },
+        "unitLabel": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional label for multi-step check-ins."
+        },
+        "reminderTime": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^(|\\d{2}:\\d{2})$",
+          "description": "Optional HH:MM reminder hint."
+        },
+        "createdDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "YYYY-MM-DD local creation date."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "timeOfDay",
+        "targetCount",
+        "unitLabel",
+        "reminderTime",
+        "createdDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLogDoc": {
+      "title": "DailyLogDoc",
+      "description": "Daily habit check-in counts and hydration entries keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Calendar day key YYYY-MM-DD matching the document ID."
+        },
+        "habitCounts": {
+          "type": "object",
+          "description": "Map of habitId to completed check-in count for this day."
+        },
+        "hydrationEntries": {
+          "type": "array",
+          "description": "Bounded list (max 40) of hydration intake entries logged on this day."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "habitCounts",
+        "hydrationEntries",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReminderDoc": {
+      "title": "ReminderDoc",
+      "description": "A custom scheduled habit or hydration reminder rule belonging to a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Reminder title."
+        },
+        "time": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "24-hour HH:MM trigger time."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["habit", "hydration"],
+          "description": "Reminder kind."
+        },
+        "habitId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional linked habit ID."
+        },
+        "daysOfWeek": {
+          "type": "array",
+          "description": "Bounded list (1 to 7) of weekday indices 0..6."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this reminder is active."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Optional short prompt note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "time",
+        "type",
+        "habitId",
+        "daysOfWeek",
+        "enabled",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, settings, language, and hydration interval schedule."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/HabitDoc" },
+      "description": "User's personal daily habits."
+    },
+    "/users/{userId}/dailyLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyLogDoc" },
+      "description": "User's per-day habit check-ins and hydration entries."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderDoc" },
+      "description": "User's custom reminder rules."
+    }
+  }
+}
