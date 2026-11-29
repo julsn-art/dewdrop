@@ -22,6 +22,11 @@ test('resolveSiteRoute maps hashes, query params, and standalone PWA mode accura
   // Installed PWA launches directly into the tracker
   assert.equal(resolveSiteRoute({ hash: '', search: '', isStandalone: true }), 'app');
 
+  // Native Android (.apk) and iOS (.ipa) builds ALWAYS boot directly into the tracker
+  assert.equal(resolveSiteRoute({ hash: '', search: '', isNativeShell: true }), 'app');
+  assert.equal(resolveSiteRoute({ hash: '#/', search: '', isNativeShell: true }), 'app');
+  assert.equal(resolveSiteRoute({ hash: '#/get/android', search: '', isNativeShell: true }), 'app');
+
   // Round-trip hashes
   assert.equal(routeToHash('app'), '#/app');
   assert.equal(routeToHash('get-android'), '#/get/android');

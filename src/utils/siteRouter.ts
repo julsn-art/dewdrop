@@ -23,13 +23,19 @@ export interface RouteResolveInput {
   hash: string;
   search: string;
   isStandalone?: boolean;
+  isNativeShell?: boolean;
 }
 
 /**
- * Resolve current SiteRoute from URL hash, query parameters, and PWA standalone mode.
- * Hash routing keeps deep links working across static hosting, GitHub Pages, and AI Studio.
+ * Resolve current SiteRoute from URL hash, query parameters, PWA standalone mode,
+ * and native Capacitor shell (.apk / .ipa).
+ * Installed native builds always boot directly into the Dewdrop tracker app.
  */
 export function resolveSiteRoute(input: RouteResolveInput): SiteRoute {
+  if (input.isNativeShell) {
+    return 'app';
+  }
+
   const params = new URLSearchParams(input.search);
   if (params.get('autostart') === '1' || params.get('app') === '1') {
     return 'app';
@@ -63,7 +69,40 @@ export function resolveSiteRoute(input: RouteResolveInput): SiteRoute {
   }
 }
 
+export function isRunningNativeApp(): boolean {
+  const buildFlag = (
+    import.meta as unknown as { env?: Record<string, string | undefined> }
+  ).env?.VITE_NATIVE_SHELL;
+  if (buildFlag === 'true') return true;
+
+  if (typeof window === 'undefined') return false;
+
+  const cap = (
+    window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+    }
+  ).Capacitor;
+  if (typeof cap?.isNativePlatform === 'function' && cap.isNativePlatform()) {
+    return true;
+  }
+
+  const protocol = window.location?.protocol ?? '';
+  if (protocol === 'capacitor:' || protocol === 'ionic:') {
+    return true;
+  }
+
+  // Capacitor Android WebView serves on https://localhost
+  const hostname = window.location?.hostname ?? '';
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  if (protocol === 'https:' && hostname === 'localhost' && /Android|iPhone|iPad/i.test(ua)) {
+    return true;
+  }
+
+  return false;
+}
+
 export function isRunningStandalone(): boolean {
+  if (isRunningNativeApp()) return true;
   if (typeof window === 'undefined') return false;
   return (
     window.matchMedia('(display-mode: standalone)').matches ||

@@ -33,8 +33,8 @@ interface NavigationShellProps {
   onToggleDarkMode: () => void;
   onOpenNewHabit: () => void;
   onOpenAccountModal: () => void;
-  onOpenWebsite: () => void;
-  onOpenGetApp: () => void;
+  onOpenWebsite?: () => void;
+  onOpenGetApp?: () => void;
   children: React.ReactNode;
 }
 
@@ -114,21 +114,32 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
         className="hidden md:flex relative z-10 flex-col items-center justify-between w-[92px] shrink-0 sticky top-0 h-screen py-6 px-2 glass-surface border-r border-m3-outline-variant"
       >
         <div className="flex flex-col items-center gap-6 w-full">
-          {/* App Brand Mark -> Returns to Dewdrop Website */}
-          <button
-            type="button"
-            onClick={onOpenWebsite}
-            aria-label={siteCopy.backToWebsite}
-            title={siteCopy.backToWebsite}
-            className="m3-interactive flex flex-col items-center gap-1.5 rounded-2xl p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-xs">
-              <Droplets className="w-5 h-5" aria-hidden="true" />
+          {/* App Brand Mark -> Returns to Dewdrop Website on web */}
+          {onOpenWebsite ? (
+            <button
+              type="button"
+              onClick={onOpenWebsite}
+              aria-label={siteCopy.backToWebsite}
+              title={siteCopy.backToWebsite}
+              className="m3-interactive flex flex-col items-center gap-1.5 rounded-2xl p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+            >
+              <div className="w-11 h-11 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-xs">
+                <Droplets className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <span className="font-display text-xs font-bold tracking-tight text-m3-on-surface">
+                {t.appName}
+              </span>
+            </button>
+          ) : (
+            <div className="flex flex-col items-center gap-1.5 p-1">
+              <div className="w-11 h-11 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-xs">
+                <Droplets className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <span className="font-display text-xs font-bold tracking-tight text-m3-on-surface">
+                {t.appName}
+              </span>
             </div>
-            <span className="font-display text-xs font-bold tracking-tight text-m3-on-surface">
-              {t.appName}
-            </span>
-          </button>
+          )}
 
           {/* M3 Rail FAB */}
           <button
@@ -212,7 +223,7 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 min-w-0 flex flex-col pb-24 md:pb-10">
         {/* Top App Bar */}
-        <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4 flex items-center justify-between gap-4">
+        <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-m3-on-surface truncate">
               {headerTitle}
@@ -223,16 +234,18 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Desktop Get App / Downloads shortcut */}
-            <button
-              type="button"
-              onClick={onOpenGetApp}
-              aria-label={siteCopy.navGetApp}
-              className="hidden md:inline-flex m3-interactive items-center gap-2 min-h-[44px] px-4 rounded-full glass-surface border border-m3-outline-variant text-xs font-semibold text-m3-on-surface hover:bg-m3-surface-low whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-            >
-              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{siteCopy.navGetApp}</span>
-            </button>
+            {/* Desktop Get App / Downloads shortcut (web only) */}
+            {onOpenGetApp && (
+              <button
+                type="button"
+                onClick={onOpenGetApp}
+                aria-label={siteCopy.navGetApp}
+                className="hidden md:inline-flex m3-interactive items-center gap-2 min-h-[44px] px-4 rounded-full glass-surface border border-m3-outline-variant text-xs font-semibold text-m3-on-surface hover:bg-m3-surface-low whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+              >
+                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{siteCopy.navGetApp}</span>
+              </button>
+            )}
 
             {/* Desktop Account / Sync Chip */}
             <button
@@ -255,15 +268,17 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
               </span>
             </button>
 
-            {/* Mobile Get App / Website shortcut */}
-            <button
-              type="button"
-              onClick={onOpenGetApp}
-              aria-label={siteCopy.navGetApp}
-              className="md:hidden m3-interactive w-11 h-11 rounded-full bg-m3-surface-container text-m3-on-surface flex items-center justify-center hover:bg-m3-surface-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-            >
-              <Download className="w-5 h-5" aria-hidden="true" />
-            </button>
+            {/* Mobile Get App / Website shortcut (web only) */}
+            {onOpenGetApp && (
+              <button
+                type="button"
+                onClick={onOpenGetApp}
+                aria-label={siteCopy.navGetApp}
+                className="md:hidden m3-interactive w-11 h-11 rounded-full bg-m3-surface-container text-m3-on-surface flex items-center justify-center hover:bg-m3-surface-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+              >
+                <Download className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
 
             {/* Mobile Account & Language Button */}
             <button

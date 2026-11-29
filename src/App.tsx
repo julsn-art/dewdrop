@@ -59,11 +59,18 @@ import {
 import { getSiteCopy } from './i18n/siteCopy';
 import { getReleaseLinks } from './config/releases';
 import {
+  isRunningNativeApp,
   isRunningStandalone,
   resolveSiteRoute,
   routeToHash,
   type SiteRoute,
 } from './utils/siteRouter';
+import {
+  getDeviceNotificationPermission,
+  requestDeviceNotificationPermission,
+  sendImmediateDeviceNotification,
+  syncNativeScheduledNotifications,
+} from './services/nativeNotifications';
 import { NavigationShell } from './components/NavigationShell';
 import { WeeklyStreakStrip } from './components/WeeklyStreakStrip';
 import { HabitList } from './components/HabitList';
@@ -123,11 +130,14 @@ export default function App() {
     initialLang.needsFirstStartPrompt
   );
 
+  const isNativeApp = useMemo(() => isRunningNativeApp(), []);
+
   const [siteRoute, setSiteRoute] = useState<SiteRoute>(() =>
     resolveSiteRoute({
       hash: window.location.hash,
       search: window.location.search,
       isStandalone: isRunningStandalone(),
+      isNativeShell: isRunningNativeApp(),
     })
   );
 
@@ -177,12 +187,13 @@ export default function App() {
           hash: window.location.hash,
           search: window.location.search,
           isStandalone: isRunningStandalone(),
+          isNativeShell: isNativeApp,
         })
       );
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [isNativeApp]);
 
   const navigateSite = (nextRoute: SiteRoute) => {
     const nextHash = routeToHash(nextRoute);
@@ -208,6 +219,38 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = activeLanguage;
   }, [activeLanguage]);
+
+  // Hydrate native Android/iOS or browser notification permission on mount
+  useEffect(() => {
+    let active = true;
+    void getDeviceNotificationPermission().then((perm) => {
+      if (active) setBrowserNotificationPermission(perm);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Automatically sync repeating local notifications on Android (.apk) & iOS (.ipa)
+  useEffect(() => {
+    if (browserNotificationPermission !== 'granted') return;
+    void syncNativeScheduledNotifications({
+      reminders: state.reminders,
+      hydrationSchedule: state.hydrationSchedule,
+      hydrationTitle: t.testNotificationTitle,
+      hydrationBody: interpolate(t.testNotificationBody, {
+        tone: state.hydrationSchedule.soundLabel,
+      }),
+      defaultHabitBody: t.reminderSchedulesSubtitle,
+    });
+  }, [
+    browserNotificationPermission,
+    state.reminders,
+    state.hydrationSchedule,
+    t.testNotificationTitle,
+    t.testNotificationBody,
+    t.reminderSchedulesSubtitle,
+  ]);
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -343,15 +386,28 @@ export default function App() {
     notifTimerRef.current = window.setTimeout(() => {
       setTestNotification(null);
     }, variant === 'info' ? 6000 : 10000);
+
+    // Also fire real OS-level notification on Android, iOS, or permitted browser
+    void sendImmediateDeviceNotification(title, body).then((sent) => {
+      if (sent) {
+        setBrowserNotificationPermission('granted');
+      }
+    });
   };
 
   const handleEnableBrowserNotifications = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    try {
-      const result = await window.Notification.requestPermission();
-      setBrowserNotificationPermission(result);
-    } catch {
-      // Ignore permission errors in restricted iframes
+    const result = await requestDeviceNotificationPermission();
+    setBrowserNotificationPermission(result);
+    if (result === 'granted') {
+      void syncNativeScheduledNotifications({
+        reminders: stateRef.current.reminders,
+        hydrationSchedule: stateRef.current.hydrationSchedule,
+        hydrationTitle: t.testNotificationTitle,
+        hydrationBody: interpolate(t.testNotificationBody, {
+          tone: stateRef.current.hydrationSchedule.soundLabel,
+        }),
+        defaultHabitBody: t.reminderSchedulesSubtitle,
+      });
     }
   };
 
@@ -375,22 +431,6 @@ export default function App() {
 
     const body = `${detail} ${t.overhydrationAdvice}`;
     triggerTestNotification(title, body, safety.level);
-
-    // Send native device/browser notification when permitted
-    if (
-      typeof window !== 'undefined' &&
-      'Notification' in window &&
-      window.Notification.permission === 'granted'
-    ) {
-      try {
-        new window.Notification(title, {
-          body,
-          tag: 'dewdrop-overhydration-alert',
-        });
-      } catch {
-        // Ignore OS notification errors inside sandboxed iframes
-      }
-    }
   };
 
   const isCloudReady = Boolean(currentUser && currentUser.emailVerified);
@@ -972,8 +1012,8 @@ export default function App() {
         setHabitModalOpen(true);
       }}
       onOpenAccountModal={() => setAccountModalOpen(true)}
-      onOpenWebsite={() => navigateSite('home')}
-      onOpenGetApp={() => navigateSite('get')}
+      onOpenWebsite={isNativeApp ? undefined : () => navigateSite('home')}
+      onOpenGetApp={isNativeApp ? undefined : () => navigateSite('get')}
     >
       {/* In-App Alert / Overhydration Safety Notification Banner */}
       {testNotification && (
@@ -1184,6 +1224,8 @@ export default function App() {
           onToggleReminder={handleToggleReminder}
           onSaveReminder={handleSaveReminder}
           onDeleteReminder={handleDeleteReminder}
+          notificationPermission={browserNotificationPermission}
+          onEnableNotifications={handleEnableBrowserNotifications}
           onTriggerTestNotification={triggerTestNotification}
         />
       )}

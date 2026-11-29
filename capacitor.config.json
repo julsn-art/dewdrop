@@ -6,6 +6,11 @@
     "androidScheme": "https",
     "iosScheme": "capacitor"
   },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#0284c7"
+    }
+  },
   "ios": {
     "contentInset": "automatic"
   },

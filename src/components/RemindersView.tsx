@@ -24,6 +24,8 @@ interface RemindersViewProps {
   onToggleReminder: (id: string) => void;
   onSaveReminder: (rule: Omit<ReminderRule, 'id'>, existingId?: string) => void;
   onDeleteReminder: (id: string) => void;
+  notificationPermission?: NotificationPermission | 'unsupported';
+  onEnableNotifications?: () => void;
   onTriggerTestNotification: (title: string, body: string) => void;
 }
 
@@ -72,6 +74,8 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
   onToggleReminder,
   onSaveReminder,
   onDeleteReminder,
+  notificationPermission,
+  onEnableNotifications,
   onTriggerTestNotification,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
@@ -356,26 +360,47 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
           </select>
         </div>
 
-        <div className="pt-4 border-t border-m3-outline-variant/60">
-          <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="pt-4 border-t border-m3-outline-variant/60 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-m3-on-surface-variant tabular-nums">
               {interpolate(t.generatedSchedule, { count: computedSlots.length })}
             </span>
-            <button
-              type="button"
-              onClick={() =>
-                onTriggerTestNotification(
-                  t.testNotificationTitle,
-                  interpolate(t.testNotificationBody, {
-                    tone: hydrationSchedule.soundLabel,
-                  })
-                )
-              }
-              className="m3-interactive inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-xs font-semibold hover:brightness-95 whitespace-nowrap shrink-0"
-            >
-              <Send className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t.testAlert}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {onEnableNotifications && notificationPermission !== 'unsupported' && (
+                <button
+                  type="button"
+                  onClick={onEnableNotifications}
+                  disabled={notificationPermission === 'granted'}
+                  className={`m3-interactive inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    notificationPermission === 'granted'
+                      ? 'bg-m3-primary-container text-m3-on-primary-container'
+                      : 'bg-m3-primary text-m3-on-primary hover:brightness-110'
+                  }`}
+                >
+                  <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {notificationPermission === 'granted'
+                      ? t.safetyAlertsActive
+                      : t.enableSafetyAlerts}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  onTriggerTestNotification(
+                    t.testNotificationTitle,
+                    interpolate(t.testNotificationBody, {
+                      tone: hydrationSchedule.soundLabel,
+                    })
+                  )
+                }
+                className="m3-interactive inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-xs font-semibold hover:brightness-95 whitespace-nowrap shrink-0"
+              >
+                <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t.testAlert}</span>
+              </button>
+            </div>
           </div>
 
           {computedSlots.length === 0 ? (

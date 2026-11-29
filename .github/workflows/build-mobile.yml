@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release tag / version (e.g. v1.0.0)'
+        description: 'Release tag / version (e.g. v1.0.1)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.1'
   push:
     tags:
       - 'v*'
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-android-apk:
-    name: Build Android APK
+    name: Build Android Release APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,24 +33,86 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Install dependencies & build web bundle
+      - name: Install dependencies & build native web bundle
+        env:
+          VITE_NATIVE_SHELL: 'true'
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
 
-      - name: Add Capacitor Android platform
+      - name: Add Capacitor Android platform & Local Notifications
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
           npx cap add android
+          mkdir -p assets
+          cp public/pwa-512x512.png assets/logo.png
+          cp public/pwa-512x512.png assets/icon-only.png
+          cp public/pwa-512x512.png assets/icon-foreground.png
+          cp public/pwa-maskable-512x512.png assets/icon-background.png
+          cp public/pwa-512x512.png assets/splash.png
+          cp public/pwa-512x512.png assets/splash-dark.png
+          npx --yes @capacitor/assets generate --android \
+            --iconBackgroundColor '#02060c' \
+            --iconBackgroundColorDark '#02060c' \
+            --splashBackgroundColor '#02060c' \
+            --splashBackgroundColorDark '#02060c' || true
           npx cap sync android
 
-      - name: Build Dewdrop Android APK
+      - name: Build & sign Dewdrop Android Release APK (v2/v3)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+
           mkdir -p ../mobile-artifacts
-          cp app/build/outputs/apk/debug/app-debug.apk ../mobile-artifacts/Dewdrop-android.apk
+          ANDROID_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BUILD_TOOLS=$(ls -d "$ANDROID_ROOT/build-tools/"* | sort -V | tail -n 1)
+          echo "Using Android build-tools: $BUILD_TOOLS"
+
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="../mobile-artifacts/Dewdrop-aligned.apk"
+          SIGNED_APK="../mobile-artifacts/Dewdrop-android.apk"
+
+          "$BUILD_TOOLS/zipalign" -f -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_ALIAS="${ANDROID_KEY_ALIAS:-dewdrop}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          else
+            KS_PASS="dewdrop-release-2026"
+            KEY_ALIAS="dewdrop"
+            KEY_PASS="dewdrop-release-2026"
+            keytool -genkeypair -v \
+              -keystore release.keystore \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$KS_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=Dewdrop, OU=Mobile, O=Dewdrop App, L=Europe, C=DE"
+          fi
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.keystore \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KEY_PASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+          "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED_APK"
+          rm -f release.keystore "$ALIGNED_APK"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -70,15 +132,27 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install dependencies & build web bundle
+      - name: Install dependencies & build native web bundle
+        env:
+          VITE_NATIVE_SHELL: 'true'
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
 
-      - name: Add Capacitor iOS platform
+      - name: Add Capacitor iOS platform & Local Notifications
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/local-notifications@7
           npx cap add ios
+          mkdir -p assets
+          cp public/pwa-512x512.png assets/logo.png
+          cp public/pwa-512x512.png assets/icon-only.png
+          cp public/pwa-512x512.png assets/splash.png
+          cp public/pwa-512x512.png assets/splash-dark.png
+          npx --yes @capacitor/assets generate --ios \
+            --iconBackgroundColor '#02060c' \
+            --iconBackgroundColorDark '#02060c' \
+            --splashBackgroundColor '#02060c' \
+            --splashBackgroundColorDark '#02060c' || true
           npx cap sync ios
 
       - name: Build unsigned iOS app bundle
@@ -168,8 +242,8 @@ jobs:
           body: |
             ## Dewdrop ${{ steps.tag.outputs.tag }}
 
-            - **Android**: Lade `Dewdrop-android.apk` herunter und installiere sie direkt auf deinem Android-Gerät.
-            - **iPhone (Sideloading)**: Lade `Dewdrop-ios-unsigned.ipa` herunter und installiere sie über **AltStore**, **SideStore** oder **Sideloadly**.
+            - **Android**: Signierte Release-APK (`Dewdrop-android.apk`) — startet direkt in die Dewdrop-App mit nativen Benachrichtigungen und Dewdrop-Icon.
+            - **iPhone (Sideloading)**: `Dewdrop-ios-unsigned.ipa` für **AltStore**, **SideStore** oder **Sideloadly** — startet direkt in die App mit nativen iOS-Benachrichtigungen.
           files: |
             release-files/Dewdrop-android.apk
             release-files/Dewdrop-ios-unsigned.ipa
