@@ -273,6 +273,7 @@ export interface TranslationDictionary {
   authAccountExistsDifferentProvider: string;
   authTooManyRequests: string;
   authFailed: string;
+  nativeGoogleTip: string;
   languageSettings: string;
   systemLanguageAuto: string;
   systemDetectedLabel: string; // "Detected: {name}"
@@ -545,6 +546,8 @@ const en: TranslationDictionary = {
     'An account already exists with this email using a different sign-in provider.',
   authTooManyRequests: 'Too many attempts. Please wait a moment before trying again.',
   authFailed: 'Could not complete sign-in. Please try again.',
+  nativeGoogleTip:
+    'Signed in with Google in the browser? Tap "Forgot password?" to set a password for the same email — all your synced data stays intact.',
   languageSettings: 'App Language',
   systemLanguageAuto: 'System language (Auto)',
   systemDetectedLabel: 'Device detected: {name}',
@@ -822,6 +825,8 @@ const de: TranslationDictionary = {
     'Für diese E-Mail existiert bereits ein Konto mit einem anderen Anbieter.',
   authTooManyRequests: 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.',
   authFailed: 'Anmeldung fehlgeschlagen. Bitte versuche es erneut.',
+  nativeGoogleTip:
+    'Im Browser mit Google angemeldet? Tippe auf „Passwort vergessen?“, um für dieselbe E-Mail ein Passwort zu setzen — alle deine Daten bleiben synchron.',
   languageSettings: 'App-Sprache',
   systemLanguageAuto: 'Systemsprache (Automatisch)',
   systemDetectedLabel: 'Gerätesprache erkannt: {name}',

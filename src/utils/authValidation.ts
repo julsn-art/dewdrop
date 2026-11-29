@@ -97,6 +97,7 @@ export function mapFirebaseAuthErrorCode(err: unknown): MappedAuthErrorKey {
     case 'auth/operation-not-allowed':
     case 'auth/admin-restricted-operation':
     case 'auth/unauthorized-domain':
+    case 'auth/operation-not-supported-in-this-environment':
       return 'authProviderDisabled';
     case 'auth/email-already-in-use':
       return 'authEmailInUse';

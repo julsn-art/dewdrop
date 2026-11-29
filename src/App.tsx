@@ -1257,6 +1257,7 @@ export default function App() {
         emailUpdatesOptIn={state.emailUpdatesOptIn}
         languagePreference={languagePreference}
         detectedSystemLanguage={initialLang.detectedSystemLanguage}
+        isNativeApp={isNativeApp}
         t={t}
         onClose={() => setAccountModalOpen(false)}
         onSignInWithGoogle={handleSignInWithGoogle}

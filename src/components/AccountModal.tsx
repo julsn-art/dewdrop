@@ -34,6 +34,7 @@ interface AccountModalProps {
   emailUpdatesOptIn: boolean;
   languagePreference: LanguagePreference;
   detectedSystemLanguage: SupportedLanguage | null;
+  isNativeApp?: boolean;
   t: TranslationDictionary;
   onClose: () => void;
   onSignInWithGoogle: () => Promise<void>;
@@ -82,6 +83,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   emailUpdatesOptIn,
   languagePreference,
   detectedSystemLanguage,
+  isNativeApp = false,
   t,
   onClose,
   onSignInWithGoogle,
@@ -425,25 +427,29 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 {t.cloudSyncDescription}
               </p>
 
-              {/* Google Sign-In */}
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={handleGoogleLogin}
-                className="m3-interactive w-full min-h-[48px] px-5 rounded-full bg-m3-surface-low border border-m3-outline hover:bg-m3-surface-container text-m3-on-surface text-sm font-semibold flex items-center justify-center gap-3 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-              >
-                <GoogleMark />
-                <span>{busyAction === 'google' ? t.signingIn : t.continueWithGoogle}</span>
-              </button>
+              {/* Google Sign-In (browser/PWA only — WebView blocks Google OAuth popups) */}
+              {!isNativeApp && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleGoogleLogin}
+                    className="m3-interactive w-full min-h-[48px] px-5 rounded-full bg-m3-surface-low border border-m3-outline hover:bg-m3-surface-container text-m3-on-surface text-sm font-semibold flex items-center justify-center gap-3 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+                  >
+                    <GoogleMark />
+                    <span>{busyAction === 'google' ? t.signingIn : t.continueWithGoogle}</span>
+                  </button>
 
-              {/* Divider */}
-              <div className="flex items-center gap-3 pt-1">
-                <span className="h-px flex-1 bg-m3-outline-variant/75" aria-hidden="true" />
-                <span className="text-xs font-medium text-m3-on-surface-variant">
-                  {t.orContinueWithEmail}
-                </span>
-                <span className="h-px flex-1 bg-m3-outline-variant/75" aria-hidden="true" />
-              </div>
+                  {/* Divider */}
+                  <div className="flex items-center gap-3 pt-1">
+                    <span className="h-px flex-1 bg-m3-outline-variant/75" aria-hidden="true" />
+                    <span className="text-xs font-medium text-m3-on-surface-variant">
+                      {t.orContinueWithEmail}
+                    </span>
+                    <span className="h-px flex-1 bg-m3-outline-variant/75" aria-hidden="true" />
+                  </div>
+                </>
+              )}
 
               {/* Email & Password Form (Sign In / Create Account / Reset Password) */}
               {authMode === 'reset' ? (
@@ -690,6 +696,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                           : t.signInWithEmailBtn}
                     </button>
                   </form>
+
+                  {isNativeApp && (
+                    <p className="text-xs text-m3-on-surface-variant leading-relaxed pt-1">
+                      {t.nativeGoogleTip}
+                    </p>
+                  )}
                 </div>
               )}
 
